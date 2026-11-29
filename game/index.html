@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberkeep — Hold the Fire Through Seven Nights</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<canvas id="game" aria-label="Emberkeep: chop wood, gather stone and berries, build by the campfire and survive seven nights"></canvas>
+
+<div id="hud" aria-hidden="false">
+  <div id="hud-top">
+    <div class="hud-block" id="hud-day-block"><span id="hud-day">Day 1 / 7 nights</span><span id="hud-clock">☀️ 06:00</span></div>
+    <div class="hud-block bars">
+      <div class="bar-row"><span class="bar-label">❤️ Health</span><div class="bar"><div id="hud-hp-bar" class="fill hp"></div></div><span id="hud-hp" class="bar-num">100</span></div>
+      <div class="bar-row"><span class="bar-label">🍖 Hunger</span><div class="bar"><div id="hud-hunger-bar" class="fill hunger"></div></div><span id="hud-hunger" class="bar-num">100</span></div>
+      <div class="bar-row"><span class="bar-label">🔥 Warmth</span><div class="bar"><div id="hud-warm-bar" class="fill warm"></div></div><span id="hud-warm" class="bar-num">100%</span></div>
+    </div>
+    <div class="hud-block" id="hud-score-block"><span id="hud-score">Score 0</span><span id="hud-kills">0 felled</span></div>
+  </div>
+  <div id="hud-toast"></div>
+  <div id="hud-bottom">
+    <div id="hud-inventory">
+      <span class="inv-item">🪵 <b id="inv-wood">0</b></span>
+      <span class="inv-item">🪨 <b id="inv-stone">0</b></span>
+      <span class="inv-item">🫐 <b id="inv-berry">2</b></span>
+      <span class="inv-item">🍖 <b id="inv-roast">0</b></span>
+    </div>
+    <div id="hud-build"></div>
+    <div id="hud-keys">WASD move · Click/Space axe · Q berry · F roast · C cook · 1–4 build · P pause</div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h1>🔥 EMBERKEEP</h1>
+    <p class="tagline">Chop, craft and hold the fire through seven nights.</p>
+    <p>Gather <b>wood</b>, <b>stone</b> and <b>berries</b> by day. Build a <b>campfire</b>, raise <b>walls</b>, set <b>spike traps</b>, light <b>torches</b>.</p>
+    <p>At night the wolves, bats and cragfiends come — and on <b>night 7, the Ember Wraith</b>. Stay near the fire or freeze. Eat or starve.</p>
+    <p class="controls">WASD move · Click / Space swing the axe · Q eat a berry · F eat roast · C cook at a campfire<br>1–4 choose a building, click to place it · P pause</p>
+    <p class="start">Press Space or click to begin — Seven Nights mode</p>
+  </div>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

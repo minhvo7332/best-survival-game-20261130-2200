@@ -1,0 +1,6 @@
+[
+  { "name": "1-day.jpg", "query": "?shot=day&seed=7" },
+  { "name": "2-night.jpg", "query": "?shot=night&seed=7" },
+  { "name": "3-build.jpg", "query": "?shot=build&seed=7" },
+  { "name": "4-boss.jpg", "query": "?shot=boss&seed=7" }
+]
