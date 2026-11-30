@@ -1,9 +1,10 @@
-// Emberkeep — the game's rules and state, with no drawing and no browser in
-// it: the player, gatherable nodes, buildable structures, night threats, the
-// day/night clock, hunger and cold, cooking, win and loss. step() advances one
-// fixed step and returns event flags, so the caller can react (sound, HUD)
-// without the world knowing about screens. Nothing here allocates per frame
-// except short-lived particles and floaters, which are pooled by capping.
+// Emberkeep v2 — the game's rules and state, with no drawing and no browser
+// in it: the player, gatherable nodes, buildable structures, night threats,
+// the day/night clock, hunger and cold, cooking, win and loss. step() moves
+// the world one fixed step and returns event flags, so the caller can react
+// (sound, HUD) without the world knowing about screens. Nothing here
+// allocates per frame except short-lived particles and floaters, which are
+// capped. v2 keeps v1's rules and tuning unchanged.
 import {
   BUILDINGS, DAY_LEN, ENEMIES, EAT_BERRY, EAT_ROAST, COOK_COST,
   NIGHTS_TO_WIN, NIGHT_LEN, NODES, PLAYER, WORLD, nightSpawn,
@@ -354,6 +355,19 @@ export function createWorld(seed) {
     return EVENT_DAWN;
   }
 
+  function hurtPlayer(damage, source) {
+    const p = state.player;
+    if (p.invuln > 0 || state.over) return;
+    p.hp -= damage;
+    p.invuln = 0.6;
+    addParticles(p.x, p.y, '#ff5a5a', 12, 130);
+    addFloater(p.x, p.y - 28, `-${damage} ${source}`, '#ff8a7a');
+    if (p.hp <= 0) {
+      p.hp = 0;
+      state.over = true;
+    }
+  }
+
   function enemyStep(e, dt) {
     const def = ENEMIES[e.kind];
     const p = state.player;
@@ -432,19 +446,6 @@ export function createWorld(seed) {
       }
     }
     if (e.attackCd > 0) e.attackCd -= dt;
-  }
-
-  function hurtPlayer(damage, source) {
-    const p = state.player;
-    if (p.invuln > 0 || state.over) return;
-    p.hp -= damage;
-    p.invuln = 0.6;
-    addParticles(p.x, p.y, '#ff5a5a', 12, 130);
-    addFloater(p.x, p.y - 28, `-${damage} ${source}`, '#ff8a7a');
-    if (p.hp <= 0) {
-      p.hp = 0;
-      state.over = true;
-    }
   }
 
   function step(dt, input) {
@@ -586,7 +587,6 @@ export function createWorld(seed) {
     }
     if (state.messageT > 0) state.messageT -= dt;
 
-    if (events & EVENT_HURT) { /* hurtPlayer reports through hp; kept for symmetry */ }
     return events;
   }
 

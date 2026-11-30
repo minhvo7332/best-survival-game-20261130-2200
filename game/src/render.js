@@ -3,7 +3,9 @@
 // night lit only by campfires and torches (a lightmap punched with radial
 // holes), so the fire really is what keeps the dark back. Flat canvas shapes,
 // no images, no network.
-import { BUILDINGS, ENEMIES, FONT, NODES, PALETTE, VIEW, WORLD } from './config.js';
+// v2: enemies standing inside a fire's light get a faint warm rim on the side
+// facing the fire, so wolves still read at night.
+import { BUILDINGS, ENEMIES, FONT, NODES, PALETTE, RIM_LIGHT, VIEW, WORLD } from './config.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -65,10 +67,7 @@ export function createRenderer(canvas) {
 
   // Screen (CSS px) -> world coordinates, for the mouse.
   function toWorld(sx, sy) {
-    const s = scale();
-    const ox = (canvas.width / (window.devicePixelRatio || 1) - VIEW.w * (s / (window.devicePixelRatio || 1))) / 2;
-    void ox;
-    // Canvas is stretched to the window; compute via bounding rect instead.
+    // Canvas is stretched to the window; compute via bounding rect.
     const rect = canvas.getBoundingClientRect();
     const kx = VIEW.w / rect.width;
     const ky = VIEW.h / rect.height;
@@ -287,16 +286,35 @@ export function createRenderer(canvas) {
     }
   }
 
+  // v2: the nearest fire whose light reaches (x, y), and how strong the rim
+  // is there (1 at the fire, 0 at the edge of its light). Null in daylight
+  // or outside every light — the rim only matters in the dark.
+  function rimLight(x, y, state, dark) {
+    if (dark <= 0.05) return null;
+    let best = null;
+    let bestStrength = 0;
+    for (const b of state.buildings) {
+      const def = BUILDINGS[b.kind];
+      if (def.light <= 0) continue;
+      const d = Math.hypot(x - b.x, y - b.y);
+      if (d >= def.light) continue;
+      const strength = 1 - d / def.light;
+      if (strength > bestStrength) { bestStrength = strength; best = b; }
+    }
+    if (!best) return null;
+    return { angle: Math.atan2(y - best.y, x - best.x), strength: bestStrength };
+  }
+
   function drawEnemy(e, state, dark) {
     const def = ENEMIES[e.kind];
     // Enemies keep a little more of their colour at night than the ground
     // does, so the threat still reads in the dark.
-    dark = dark * 0.55;
+    const nightDark = dark * 0.55;
     const bob = e.kind === 'bat' ? Math.sin(state.elapsed * 6 + e.wobble) * 6 : 0;
     const x = e.x;
     const y = e.y + bob;
     if (e.kind === 'wolf') {
-      ctx.fillStyle = rgb(mixColor([107, 114, 128], [40, 42, 48], dark));
+      ctx.fillStyle = rgb(mixColor([107, 114, 128], [40, 42, 48], nightDark));
       ctx.beginPath();
       ctx.ellipse(x, y, 20, 12, 0, 0, TAU);
       ctx.fill();
@@ -314,7 +332,7 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.arc(x + 19, y - 9, 2.2, 0, TAU); ctx.fill();
     } else if (e.kind === 'bat') {
       const flap = Math.sin(state.elapsed * 14 + e.wobble) * 0.5;
-      ctx.fillStyle = rgb(mixColor([124, 92, 214], [48, 36, 84], dark));
+      ctx.fillStyle = rgb(mixColor([124, 92, 214], [48, 36, 84], nightDark));
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x - 22, y - 14 - flap * 14, x - 30, y + 2);
@@ -328,18 +346,18 @@ export function createRenderer(canvas) {
       ctx.fillStyle = '#ff5a5a';
       ctx.beginPath(); ctx.arc(x - 3, y - 2, 1.8, 0, TAU); ctx.arc(x + 3, y - 2, 1.8, 0, TAU); ctx.fill();
     } else if (e.kind === 'crag') {
-      ctx.fillStyle = rgb(mixColor([138, 109, 75], [50, 40, 28], dark));
+      ctx.fillStyle = rgb(mixColor([138, 109, 75], [50, 40, 28], nightDark));
       ctx.beginPath();
       ctx.ellipse(x, y, 26, 22, 0, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = rgb(mixColor([110, 86, 58], [40, 32, 22], dark));
+      ctx.fillStyle = rgb(mixColor([110, 86, 58], [40, 32, 22], nightDark));
       ctx.beginPath();
       ctx.arc(x - 12, y - 16, 9, 0, TAU);
       ctx.arc(x + 12, y - 16, 9, 0, TAU);
       ctx.fill();
       ctx.fillStyle = '#ffb347';
       ctx.beginPath(); ctx.arc(x - 8, y - 4, 3, 0, TAU); ctx.arc(x + 8, y - 4, 3, 0, TAU); ctx.fill();
-      ctx.strokeStyle = rgb(mixColor([90, 70, 46], [34, 26, 18], dark));
+      ctx.strokeStyle = rgb(mixColor([90, 70, 46], [34, 26, 18], nightDark));
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(x - 14, y + 6); ctx.lineTo(x + 14, y + 6);
@@ -352,7 +370,7 @@ export function createRenderer(canvas) {
       ctx.scale(pulse, pulse);
       ctx.fillStyle = 'rgba(226,88,62,0.25)';
       ctx.beginPath(); ctx.arc(0, 0, 48, 0, TAU); ctx.fill();
-      ctx.fillStyle = rgb(mixColor([226, 88, 62], [90, 30, 20], dark));
+      ctx.fillStyle = rgb(mixColor([226, 88, 62], [90, 30, 20], nightDark));
       ctx.beginPath();
       ctx.moveTo(-22, 20);
       ctx.quadraticCurveTo(-26, -18, 0, -30);
@@ -374,6 +392,17 @@ export function createRenderer(canvas) {
         ctx.fill();
       }
       ctx.restore();
+    }
+    // v2 rim light: a warm arc on the side facing the nearest fire, so an
+    // enemy closing through the firelight is outlined instead of a dark blob.
+    const rim = rimLight(x, y, state, dark);
+    if (rim) {
+      const [r, g, b] = RIM_LIGHT.color;
+      ctx.strokeStyle = `rgba(${r},${g},${b},${(RIM_LIGHT.alpha * rim.strength).toFixed(2)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, def.radius + 3, rim.angle - 1.1, rim.angle + 1.1);
+      ctx.stroke();
     }
     // Health bar over anything hurt.
     if (e.hp < e.maxHp) {
@@ -556,8 +585,8 @@ export function createRenderer(canvas) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     viewTransform();
     drawGround(state, dark);
-    // Draw order: nodes, buildings, enemies, player — y-sorted loosely by
-    // drawing nodes first so the player walks in front of the pines.
+    // Draw order: nodes, buildings, enemies, player — nodes first so the
+    // player walks in front of the pines.
     const nodes = [...state.nodes].sort((a, b) => a.y - b.y);
     for (const n of nodes) {
       if (Math.abs(n.x - cam.x) > VIEW.w / 2 + 80 || Math.abs(n.y - cam.y) > VIEW.h / 2 + 80) continue;
@@ -604,6 +633,8 @@ export function createRenderer(canvas) {
     if (screen === SCREEN_PAUSED) {
       drawPanel('Paused', ['The fire keeps burning without you.'], 'Press P to resume');
     } else if (screen === SCREEN_OVER) {
+      // v2: the game-over panel keeps the best-score line v1 already had —
+      // it fits without clutter, and it is the score chase for the next run.
       drawPanel(state.won ? 'THE FIRE HELD' : 'THE FIRE DIED', [
         state.won
           ? `Seven nights survived. ${state.player.kills} threats felled, ${state.player.gathered} gathered.`

@@ -1,4 +1,5 @@
-// Seeded RNG (mulberry32) so screenshot scenes are deterministic.
+// Seeded RNG (mulberry32) so screenshot scenes are deterministic:
+// the same seed always scatters the same pines, boulders and bushes.
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function random() {

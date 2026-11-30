@@ -3,6 +3,8 @@
 // threats placed where a player would have them — then plays the real rules
 // forward for a fixed number of steps, so the frame is what the game really
 // looks like and the same seed always gives the same frame.
+// v2: the day (cover) shot is denser up top — a second pine beside the one
+// being chopped, and a wolf silhouette at the treeline watching the clearing.
 import { BUILDINGS, STEP } from './config.js';
 import { SCREEN_PLAY } from './render.js';
 
@@ -107,6 +109,12 @@ export function stageShot(name, world) {
     p.face = Math.atan2(pine.y - p.y, pine.x - p.x);
     p.swing = 0.18;
   }
+  // v2: a second pine beside the first fills the top of the frame, and a
+  // lone wolf at the treeline (far enough to stay out of the fight) hints
+  // at what the nights bring.
+  const pine2 = world.state.nodes.find((n) => n.kind === 'pine' && n !== pine && n.x > cx);
+  if (pine2) { pine2.x = cx + 250; pine2.y = cy - 170; }
+  spawnAt(world, 'wolf', cx - 320, cy - 300);
   runSteps(world, 1.0);
   if (pine) { p.swing = 0.18; p.face = Math.atan2(pine.y - p.y, pine.x - p.x); }
   return { screen: SCREEN_PLAY };

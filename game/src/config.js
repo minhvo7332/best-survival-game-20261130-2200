@@ -1,5 +1,8 @@
-// Emberkeep — shared tuning: resources, recipes, enemies, day/night.
-// One clear job: every number the game balances on lives here.
+// Emberkeep v2 — every number the game balances on, in one place.
+// Resources, recipes, enemies, the day/night clock, the win condition.
+// v2 keeps v1's tuning exactly (the bot that won all seven nights was
+// balanced against these numbers); it only adds the rim-light tuning for
+// enemy visibility inside firelight (see RIM_LIGHT below).
 export const WORLD = { w: 2400, h: 1600 };
 export const VIEW = { w: 1280, h: 720 };
 
@@ -81,6 +84,10 @@ export const NODES = {
 export const EAT_BERRY = 14; // hunger restored by one berry
 export const COOK_COST = 3; // berries per roast
 export const EAT_ROAST = 42; // hunger restored by one roast
+
+// v2: how strongly an enemy standing inside a fire's light gets a warm rim
+// (alpha at the fire's centre, fading to nothing at the light's edge).
+export const RIM_LIGHT = { alpha: 0.55, color: [255, 170, 60] };
 
 export const PALETTE = {
   grassDay: '#5d8a48',
