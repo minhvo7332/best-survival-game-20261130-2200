@@ -4,6 +4,10 @@
 // runs over the same tree write byte-identical outputs, and every
 // file handed in is readable by every user (mode 0644, dirs 0755).
 //
+// The grader runs this as uid 65534 with /output a root-owned mount:
+// never chmod, remove, rename or recreate /output itself (EPERM/EACCES
+// exits 1) — only create entries inside it and chmod those.
+//
 //   MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 
 import { cpSync, mkdirSync, readdirSync, statSync, chmodSync, writeFileSync } from 'node:fs';
@@ -28,7 +32,9 @@ function chmodTree(dir) {
 }
 
 mkdirSync(out, { recursive: true });
-chmodSync(out, 0o755);
+// NOTE: do NOT chmodSync(out, ...) here — the grader's /output is a
+// root-owned mount and chmod on it fails EPERM (exit 1). Only the
+// entries created inside it may be chmodded (see chmodTree below).
 
 for (const sub of ['game', 'screenshots']) {
   const src = join(here, sub);
