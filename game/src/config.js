@@ -1,103 +1,94 @@
-// Emberkeep v2 — every number the game balances on, in one place.
-// Resources, recipes, enemies, the day/night clock, the win condition.
-// v2 keeps v1's tuning exactly (the bot that won all seven nights was
-// balanced against these numbers); it only adds the rim-light tuning for
-// enemy visibility inside firelight (see RIM_LIGHT below).
-export const WORLD = { w: 2400, h: 1600 };
-export const VIEW = { w: 1280, h: 720 };
+// Emberkeep — all tuning in one place. Every number the rules need lives
+// here so the balance can be read (and argued about) without digging
+// through the simulation. Times are seconds, distances pixels, damage
+// and health plain points.
 
-export const STEP = 1 / 60;
+export const CFG = {
+  // The clearing the game happens in.
+  WORLD_W: 2600,
+  WORLD_H: 1900,
 
-export const DAY_LEN = 75; // seconds of daylight per day
-export const NIGHT_LEN = 45; // seconds of night per night
-export const NIGHTS_TO_WIN = 7;
+  // Seven Nights: a 75 s day, a 45 s night, win at the dawn of day 8.
+  DAY_LEN: 75,
+  NIGHT_LEN: 45,
+  NIGHTS: 7,
 
-export const PLAYER = {
-  radius: 16,
-  speed: 215, // px per second
-  hp: 100,
-  hunger: 100,
-  hungerDrain: 100 / 300, // a full belly lasts ~5 minutes
-  starveDps: 2.5,
-  coldDps: 3,
-  swingRange: 100,
-  swingArc: 1.9, // radians around the aim
-  swingDamage: 40,
-  swingCooldown: 0.38,
-  carryMax: 99,
-};
+  // The keeper.
+  PLAYER_SPEED: 178,
+  PLAYER_R: 16,
+  PLAYER_HP: 100,
+  PLAYER_HP_MAX: 100,
+  HUNGER_MAX: 100,
+  // A full belly lasts about five minutes of play.
+  HUNGER_DRAIN: 100 / 300,
+  STARVE_DPS: 2,
+  COLD_DPS: 1.6,
+  DAWN_HEAL: 12,
+  WARMTH_MAX: 100,
+  WARMTH_DRAIN: 26,
+  WARMTH_RECOVER: 60,
 
-export const RESOURCES = {
-  wood: { name: 'Wood', color: '#b07a3f' },
-  stone: { name: 'Stone', color: '#9aa3ad' },
-  berry: { name: 'Berries', color: '#c94f6d' },
-  roast: { name: 'Roast', color: '#e08a3c' },
-};
+  // The axe: 40 damage a swing, 1.3 s between swings, 78 px reach.
+  SWING_DMG: 40,
+  SWING_CD: 1.3,
+  SWING_RANGE: 78,
+  SWING_ARC: 0.25,
 
-// Buildables: key, name, cost, hp, what it does. All four are placeable.
-export const BUILDINGS = {
-  campfire: {
-    key: '1', name: 'Campfire', cost: { wood: 5, stone: 3 }, hp: 120,
-    warmth: 230, light: 260, blurb: 'Warmth, light, cooks berries (C)',
+  // Food.
+  BERRY_HUNGER: 14,
+  ROAST_HUNGER: 42,
+  COOK_BERRIES: 3,
+
+  // What a node gives per hit, and what it gives when it falls / is picked.
+  PINE_HP: 3,
+  PINE_HIT_WOOD: 1,
+  PINE_FELL_WOOD: 2,
+  BOULDER_HP: 4,
+  BOULDER_HIT_STONE: 1,
+  BOULDER_FELL_STONE: 2,
+  BUSH_BERRIES: 4,
+  BUSH_REGROW: 40,
+
+  // Buildings: cost, health, and how far their warmth reaches.
+  BUILD: {
+    campfire: { wood: 5, stone: 3, hp: 150, warm: 200, light: 260, name: 'Campfire' },
+    wall: { wood: 4, stone: 0, hp: 130, warm: 0, light: 0, name: 'Palisade Wall' },
+    spike: { wood: 3, stone: 2, hp: 90, warm: 0, light: 0, name: 'Spike Trap' },
+    torch: { wood: 2, stone: 1, hp: 60, warm: 115, light: 150, name: 'Torch' },
   },
-  wall: {
-    key: '2', name: 'Palisade Wall', cost: { wood: 4 }, hp: 160,
-    warmth: 0, light: 0, blurb: 'Blocks wolves and wraiths',
+  BUILD_ORDER: ['campfire', 'wall', 'spike', 'torch'],
+  BUILD_RANGE: 150,
+  SPIKE_DMG: 25,
+  SPIKE_TICK: 0.8,
+
+  // Threats. Wolves from night 1, bats from night 2, cragfiends from 4.
+  FOE: {
+    wolf: { hp: 60, speed: 96, dmg: 7, range: 30, atkCd: 1.0, r: 15, fromNight: 1 },
+    bat: { hp: 40, speed: 122, dmg: 5, range: 26, atkCd: 1.1, r: 12, fromNight: 2 },
+    crag: { hp: 170, speed: 44, dmg: 15, range: 34, atkCd: 1.6, r: 22, fromNight: 4, smashes: true },
+    wraith: { hp: 320, speed: 62, dmg: 18, range: 44, atkCd: 1.4, r: 30, fromNight: 7, boss: true, smashes: false },
   },
-  spikes: {
-    key: '3', name: 'Spike Trap', cost: { wood: 3, stone: 2 }, hp: 80,
-    warmth: 0, light: 0, blurb: 'Wounds anything that steps on it',
-  },
-  torch: {
-    key: '4', name: 'Torch', cost: { wood: 2, stone: 1 }, hp: 60,
-    warmth: 110, light: 170, blurb: 'A small circle of warmth and light',
-  },
+  // Night n spawns 1+n wolves, n-1 bats, n-3 cragfiends; night 7 adds the boss.
+  WOLF_BASE: 1,
+  BOSS_ESCORT_WOLVES: 3,
+  BOSS_ESCORT_BATS: 2,
+  SPAWN_DIST_MIN: 480,
+  SPAWN_DIST_MAX: 700,
+  WRAITH_SLAM_EVERY: 6,
+  WRAITH_SLAM_WARN: 1.0,
+  WRAITH_SLAM_R: 120,
+
+  // Night light. 1 = full dark; the renderer multiplies by this.
+  NIGHT_DARK: 0.82,
+  // A faint warm rim on foes standing inside firelight (so night fights read).
+  RIM_LIGHT: 0.55,
+
+  // Scoring.
+  SCORE_KILL: 10,
+  SCORE_DAY: 150,
+  SCORE_GATHER: 2,
+  SCORE_BUILD: 25,
 };
 
-export const BUILD_ORDER = ['campfire', 'wall', 'spikes', 'torch'];
-
-// Threats: three kinds plus the night-7 boss. Distinct speed / hp / damage.
-export const ENEMIES = {
-  wolf: { name: 'Grey Wolf', hp: 55, speed: 132, damage: 7, radius: 15, color: '#6b7280', score: 10 },
-  bat: { name: 'Dusk Bat', hp: 30, speed: 170, damage: 5, radius: 12, color: '#7c5cd6', score: 15 },
-  crag: { name: 'Cragfiend', hp: 130, speed: 62, damage: 15, radius: 24, color: '#8a6d4b', score: 25 },
-  wraith: { name: 'Ember Wraith', hp: 320, speed: 88, damage: 18, radius: 34, color: '#e2583e', score: 100 },
-};
-
-// How many of each threat a night sends. Night 7 adds the boss.
-export function nightSpawn(night) {
-  const list = [];
-  const wolves = 1 + night;
-  for (let i = 0; i < wolves; i++) list.push('wolf');
-  if (night >= 2) for (let i = 0; i < night - 1; i++) list.push('bat');
-  if (night >= 4) for (let i = 0; i < night - 3; i++) list.push('crag');
-  if (night >= NIGHTS_TO_WIN) list.push('wraith');
-  return list;
-}
-
-export const NODES = {
-  pine: { resource: 'wood', yield: 2, hp: 3, radius: 22 },
-  boulder: { resource: 'stone', yield: 2, hp: 3, radius: 24 },
-  bush: { resource: 'berry', yield: 3, hp: 2, radius: 18, regrow: 40 },
-};
-
-export const EAT_BERRY = 14; // hunger restored by one berry
-export const COOK_COST = 3; // berries per roast
-export const EAT_ROAST = 42; // hunger restored by one roast
-
-// v2: how strongly an enemy standing inside a fire's light gets a warm rim
-// (alpha at the fire's centre, fading to nothing at the light's edge).
-export const RIM_LIGHT = { alpha: 0.55, color: [255, 170, 60] };
-
-export const PALETTE = {
-  grassDay: '#5d8a48',
-  grassNight: '#1d2f22',
-  dirt: '#7a5c38',
-  water: '#3f7fa8',
-  panel: '#241a12',
-  text: '#f3e9d2',
-  muted: '#c9b48a',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-export const BEST_KEY = 'emberkeep.best';
+// Keys 1-4 in build-menu order.
+export const BUILD_KEYS = ['campfire', 'wall', 'spike', 'torch'];
